@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HxPixel — Pixel Art Studio</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #f0b429;
+      --accent-hover: #d99b16;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.5px; }
+    .brand span { color: var(--accent); }
+    .badge { font-size: 11px; background: #21262d; color: var(--muted); padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    button, select {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover, select:hover { border-color: #8b949e; }
+    button.primary {
+      background: var(--accent);
+      color: #0d1117;
+      font-weight: 700;
+      border: none;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 240px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px;
+      font-size: 13px;
+    }
+    .tool-btn.active {
+      background: rgba(240, 180, 41, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0d1117;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    input[type="color"] {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+    .swatch {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: transform 0.1s;
+    }
+    .swatch:hover { transform: scale(1.12); border-color: #fff; }
+    .canvas-area {
+            overflow: auto;
+
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background-image: radial-gradient(#21262d 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #grid {
+      display: grid;
+      background-color: #161b22;
+      background-image:
+        linear-gradient(45deg, #1c2128 25%, transparent 25%),
+        linear-gradient(-45deg, #1c2128 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1c2128 75%),
+        linear-gradient(-45deg, transparent 75%, #1c2128 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      border: 2px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      width: 512px;
+      height: 512px;
+            margin: auto;
+      flex-shrink: 0;
+
+    }
+    .pixel {
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      cursor: crosshair;
+    }
+    .no-grid .pixel { border: none; }
+    .footer-sign {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.65;
+    }
+    .footer-sign a { color: var(--muted); text-decoration: none; }
+    .footer-sign a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div><span>Hx</span>Pixel</div>
+      <span class="badge">v0.1</span>
+    </div>
+    <div class="top-actions">
+      <button id="langBtn" title="Language / Dil">🌐 EN</button>
+      <select id="sizeSelect">
+        <option value="16">16 × 16</option>
+        <option value="32" selected>32 × 32</option>
+      </select>
+      <button id="toggleGridBtn">Grid: On</button>
+      <button id="undoBtn">↩ Undo</button>
+      <button id="clearBtn">Clear</button>
+      <button id="exportBtn" class="primary">⬇ Export PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div>
+        <div class="section-title" id="lblTools">Tools</div>
+        <div class="tools-grid">
+          <button class="tool-btn active" data-tool="pen" id="toolPen">✏️ Pen</button>
+          <button class="tool-btn" data-tool="eraser" id="toolEraser">🧽 Eraser</button>
+          <button class="tool-btn" data-tool="fill" id="toolFill">🪣 Fill</button>
+          <button class="tool-btn" data-tool="picker" id="toolPicker">💧 Picker</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title" id="lblColor">Active Color</div>
+        <div class="color-picker-wrap">
+          <input type="color" id="colorInput" value="#f0b429" />
+          <span id="hexLabel" style="font-family: monospace; font-size: 13px; color: var(--muted);">#F0B429</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title" id="lblPalette">Quick Palette</div>
+        <div class="palette" id="palette"></div>
+      </div>
+
+      <div id="lblTip" style="margin-top: auto; font-size: 12px; color: var(--muted); line-height: 1.5;">
+        <b>Tip:</b> Click and drag to draw, press <b>Ctrl+Z</b> to undo your last move.
+      </div>
+    </aside>
+
+    <section class="canvas-area">
+      <div id="grid"></div>
+     <div class="footer-sign">by <a href="https://hayex-games.itch.io/" target="_blank">Hayexdev</a> • <a href="https://github.com" target="_blank">GitHub</a></div>
+
+    </section>
+  </main>
+
+  <script>
+    const gridEl = document.getElementById('grid');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const colorInput = document.getElementById('colorInput');
+    const hexLabel = document.getElementById('hexLabel');
+    const paletteEl = document.getElementById('palette');
+    const toolBtns = document.querySelectorAll('.tool-btn');
+    const langBtn = document.getElementById('langBtn');
+
+    let lang = 'en';
+    let size = 32;
+    let currentTool = 'pen';
+    let currentColor = '#f0b429';
+    let isDrawing = false;
+    let pixels = [];
+    let history = [];
+
+    const i18n = {
+      en: {
+        langLabel: '🌐 EN',
+        gridOn: 'Grid: On',
+        gridOff: 'Grid: Off',
+        undo: '↩ Undo',
+        clear: 'Clear',
+        export: '⬇ Export PNG',
+        tools: 'Tools',
+        pen: '✏️ Pen',
+        eraser: '🧽 Eraser',
+        fill: '🪣 Fill',
+        picker: '💧 Picker',
+        color: 'Active Color',
+        palette: 'Quick Palette',
+        tip: '<b>Tip:</b> Click and drag to draw, press <b>Ctrl+Z</b> to undo your last move.'
+      },
+      tr: {
+        langLabel: '🌐 TR',
+        gridOn: 'Izgara: Açık',
+        gridOff: 'Izgara: Kapalı',
+        undo: '↩ Geri Al',
+        clear: 'Temizle',
+        export: '⬇ PNG İndir',
+        tools: 'Araçlar',
+        pen: '✏️ Kalem',
+        eraser: '🧽 Silgi',
+        fill: '🪣 Kova',
+        picker: '💧 Seçici',
+        color: 'Aktif Renk',
+        palette: 'Hızlı Palet',
+        tip: '<b>İpucu:</b> Basılı tutup sürükleyerek çizebilir, <b>Ctrl+Z</b> ile son hamleni geri alabilirsin.'
+      }
+    };
+
+    function updateLanguage() {
+      const t = i18n[lang];
+      langBtn.textContent = t.langLabel;
+      document.getElementById('toggleGridBtn').textContent = gridEl.classList.contains('no-grid') ? t.gridOff : t.gridOn;
+      document.getElementById('undoBtn').textContent = t.undo;
+      document.getElementById('clearBtn').textContent = t.clear;
+      document.getElementById('exportBtn').textContent = t.export;
+      document.getElementById('lblTools').textContent = t.tools;
+      document.getElementById('toolPen').textContent = t.pen;
+      document.getElementById('toolEraser').textContent = t.eraser;
+      document.getElementById('toolFill').textContent = t.fill;
+      document.getElementById('toolPicker').textContent = t.picker;
+      document.getElementById('lblColor').textContent = t.color;
+      document.getElementById('lblPalette').textContent = t.palette;
+      document.getElementById('lblTip').innerHTML = t.tip;
+    }
+
+    langBtn.addEventListener('click', function() {
+      lang = (lang === 'en') ? 'tr' : 'en';
+      updateLanguage();
+    });
+
+    const presetColors = [
+      '#000000', '#1d2b53', '#7e2553', '#008751', '#ab5236', '#5f574f',
+      '#c2c3c7', '#fff1e8', '#ff004d', '#ffa300', '#ffec27', '#00e436',
+      '#29adff', '#83769c', '#ff77a8', '#ffccaa', '#38b764', '#257179'
+    ];
+
+    presetColors.forEach(function(color) {
+      const div = document.createElement('div');
+      div.className = 'swatch';
+      div.style.background = color;
+      div.addEventListener('click', function() { setColor(color); });
+      paletteEl.appendChild(div);
+    });
+
+    function setColor(hex) {
+      currentColor = hex;
+      colorInput.value = hex;
+      hexLabel.textContent = hex.toUpperCase();
+    }
+
+    colorInput.addEventListener('input', function(e) {
+      setColor(e.target.value);
+    });
+
+    toolBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        toolBtns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentTool = btn.dataset.tool;
+      });
+    });
+
+    function saveHistory() {
+      history.push(pixels.slice());
+      if (history.length > 30) history.shift();
+    }
+
+    function undo() {
+      if (history.length === 0) return;
+      pixels = history.pop();
+      renderGrid();
+    }
+
+    function initGrid() {
+      gridEl.innerHTML = '';
+      gridEl.style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
+      gridEl.style.gridTemplateRows = 'repeat(' + size + ', 1fr)';
+      pixels = new Array(size * size).fill('');
+
+      for (let i = 0; i < size * size; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'pixel';
+        cell.dataset.index = i;
+
+        cell.addEventListener('mousedown', function(e) {
+          e.preventDefault();
+          isDrawing = true;
+          if (currentTool !== 'picker') saveHistory();
+          applyTool(i);
+        });
+
+        cell.addEventListener('mouseenter', function() {
+          if (isDrawing && (currentTool === 'pen' || currentTool === 'eraser')) {
+            applyTool(i);
+          }
+        });
+
+        gridEl.appendChild(cell);
+      }
+    }
+
+    window.addEventListener('mouseup', function() {
+      isDrawing = false;
+    });
+
+    function applyTool(index) {
+      if (currentTool === 'pen') {
+        pixels[index] = currentColor;
+        gridEl.children[index].style.backgroundColor = currentColor;
+      } else if (currentTool === 'eraser') {
+        pixels[index] = '';
+        gridEl.children[index].style.backgroundColor = 'transparent';
+      } else if (currentTool === 'picker') {
+        const picked = pixels[index];
+        if (picked) {
+          setColor(picked);
+          document.getElementById('toolPen').click();
+        }
+      } else if (currentTool === 'fill') {
+        floodFill(index, pixels[index], currentColor);
+        renderGrid();
+      }
+    }
+
+    function floodFill(startIndex, targetColor, replacementColor) {
+      if (targetColor === replacementColor) return;
+      const queue = [startIndex];
+      const visited = new Set();
+
+      while (queue.length > 0) {
+        const idx = queue.shift();
+        if (visited.has(idx)) continue;
+        visited.add(idx);
+
+        if (pixels[idx] !== targetColor) continue;
+        pixels[idx] = replacementColor;
+
+        const row = Math.floor(idx / size);
+        const col = idx % size;
+
+        if (col > 0) queue.push(idx - 1);
+        if (col < size - 1) queue.push(idx + 1);
+        if (row > 0) queue.push(idx - size);
+        if (row < size - 1) queue.push(idx + size);
+      }
+    }
+
+    function renderGrid() {
+      for (let i = 0; i < pixels.length; i++) {
+        gridEl.children[i].style.backgroundColor = pixels[i] || 'transparent';
+      }
+    }
+
+    sizeSelect.addEventListener('change', function(e) {
+      size = parseInt(e.target.value, 10);
+      history = [];
+      initGrid();
+    });
+
+    document.getElementById('toggleGridBtn').addEventListener('click', function() {
+      gridEl.classList.toggle('no-grid');
+      updateLanguage();
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', undo);
+
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', function() {
+      saveHistory();
+      pixels.fill('');
+      renderGrid();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', function() {
+      const scale = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+      const ctx = canvas.getContext('2d');
+
+      for (let i = 0; i < pixels.length; i++) {
+        if (!pixels[i]) continue;
+        const x = (i % size) * scale;
+        const y = Math.floor(i / size) * scale;
+        ctx.fillStyle = pixels[i];
+        ctx.fillRect(x, y, scale, scale);
+      }
+
+      const link = document.createElement('a');
+      link.download = 'hxpixel-' + size + 'x' + size + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+    let zoomSize = 512;
+    const canvasArea = document.querySelector('.canvas-area');
+
+    canvasArea.addEventListener('wheel', function(e) {
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        zoomSize = Math.min(1280, zoomSize + 64);
+      } else {
+        zoomSize = Math.max(256, zoomSize - 64);
+      }
+      gridEl.style.width = zoomSize + 'px';
+      gridEl.style.height = zoomSize + 'px';
+    }, { passive: false });
+
+    initGrid();
+  </script>
+</body>
+</html>
